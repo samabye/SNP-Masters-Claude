@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1D2C56">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<title>SNP Masters V15 (démo)</title>
+<style>
+:root{--navy:#1D2C56;--az:#0076BC;--bg:#F4F7FB;--card:#fff;--ink:#17243B;--mut:#5A6B7A;--line:#D5DEE8;--soft:#EAF3FB;--warn:#FFE9BF;--warnt:#7A3F00;--ok:#DDF1E6;--okt:#1B5E3B}
+@media(prefers-color-scheme:dark){:root{--bg:#0E1424;--card:#172038;--ink:#E8EEF8;--mut:#9FB0C6;--line:#2C3A5C;--soft:#1B2D4A;--warn:#4A3510;--warnt:#FFD9A0;--ok:#173B2A;--okt:#9FE0BC;--az:#4DAEE8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+#app{max-width:480px;margin:auto;min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--navy);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 18px 14px;display:flex;align-items:center;gap:12px}
+header small{color:#C9D6EA;display:block;font-size:12px}header h1{margin:0;font-size:20px}header div{flex:1}
+main{flex:1;padding:16px;display:flex;flex-direction:column;gap:14px;padding-bottom:90px}
+.card{background:var(--card);border-radius:20px;padding:14px;box-shadow:0 2px 12px #1d2c5614;display:flex;flex-direction:column;gap:10px}
+h2,h3{margin:0;color:var(--navy)}@media(prefers-color-scheme:dark){h2,h3{color:#fff}}h2{font-size:16px}h3{font-size:15px}
+.mut{color:var(--mut);font-size:13px}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;padding:0 10px}
+button:focus-visible{outline:3px solid var(--az);outline-offset:2px}
+button.on-present,button.on-oui,button.pri{background:var(--az);border-color:var(--az);color:#fff}
+button.on-incertain{background:var(--warn);border-color:#C77700;color:var(--warnt)}
+button.on-absent,button.on-non{background:#475569;border-color:#475569;color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--az)}
+.tag{font-size:12px;font-weight:700;border-radius:99px;padding:4px 10px;background:var(--warn);color:var(--warnt);align-self:flex-start}.tag.ok{background:var(--ok);color:var(--okt)}
+.date{width:52px;height:56px;border-radius:14px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;font-weight:800;font-size:20px;line-height:1.1}.date b{font-size:11px;text-transform:uppercase}
+.seat{display:flex;align-items:center;gap:10px;min-height:48px;border-radius:12px;padding:4px 8px;border:1.5px dashed var(--line)}.seat.f{border-style:solid}.seat.me{background:var(--soft);border-color:var(--az)}
+.seat span.n{width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}.seat em{flex:1;font-style:normal;font-weight:600}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(10px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;background:none;color:var(--mut);font-size:12px}nav button.a{color:var(--az)}
+.note{font-size:12px;color:var(--mut);text-align:center}
+</style></head><body><div id="app"></div>
+<script>
+'use strict';
+const KEY='snp_demo_v1',YEAR=2027;
+const U=[['marie','Marie L.',1978],['paul','Paul R.',1971],['anne','Anne D.',1975],['luc','Luc M.',1968],['sophie','Sophie B.',1980],['jean','Jean T.',1965]].map(([id,name,by])=>({id,name,by}));
+const S=[{id:'s1',d:'Jeu',n:10,t:'Préparation physique',h:'19:00 · Gymnase',tag:'PPG'},{id:'s2',d:'Sam',n:12,t:'Sortie bateau',h:'07:45 · Plan d’eau',tag:'Bateau'},{id:'s3',d:'Dim',n:13,t:'Sortie bateau',h:'08:00 · Plan d’eau',tag:'Bateau'},{id:'s4',d:'Dim',n:13,t:'Ergomètre',h:'10:30 · Salle',tag:'Ergo'}];
+const A=[['present','Présent'],['incertain','Incertain'],['absent','Absent']],R=[['oui','Oui'],['incertain','Incertain'],['non','Non']];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const seed=()=>({me:null,tab:'pres',ans:{s1:{marie:'present',paul:'present',anne:'incertain'},s2:{paul:'present',anne:'present',luc:'present',sophie:'present',jean:'absent'},s3:{luc:'present'},s4:{}},race:{marie:'oui',paul:'oui',anne:'oui',luc:'oui',sophie:'oui',jean:'incertain'},seats:[null,null,null,null],pub:false});
+let st;try{st=Object.assign(seed(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){st=seed()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}render()};
+const user=id=>U.find(u=>u.id===id),coach=()=>st.me==='coach',nm=id=>id?user(id).name:'Place libre';
+const age=id=>YEAR-user(id).by;
+function cat(ids){if(!ids.length)return'—';const m=ids.reduce((s,i)=>s+age(i),0)/ids.length;let c='—';[['A',27],['B',36],['C',43],['D',50],['E',55],['F',60],['G',65],['H',70],['I',75]].forEach(t=>{if(m>=t[1])c=t[0]});return m.toFixed(1).replace('.',',')+' ans → '+c}
+const btns=(opts,cur,act,arg)=>opts.map(([k,l])=>`<button class="${cur===k?'on-'+k:''}" aria-pressed="${cur===k}" data-act="${act}" data-a="${arg}" data-v="${k}">${cur===k?'✓ ':''}${l}</button>`).join('');
+const shell=(title,sub,body)=>`<header><div><small>${sub}</small><h1>${title}</h1></div><button data-act="out" style="min-height:36px;font-size:13px">Changer de profil</button></header><main>${body}</main>${nav()}`;
+const nav=()=>{const t=coach()?[['prog','Programme'],['crew','Équipages']]:[['pres','Présences'],['comp','Compétition']];return'<nav>'+t.map(([k,l])=>`<button class="${st.tab===k?'a':''}" data-act="tab" data-v="${k}">${l}</button>`).join('')+'</nav>'};
+function login(){return`<header><div><small>Mode démo · données fictives</small><h1>SNP Masters V15</h1></div></header><main><div class="card"><h2>Choisir un profil</h2><button class="pri" data-act="in" data-v="marie">Entrer en rameur (Marie L.)</button><button data-act="in" data-v="coach">Entrer en coach</button><p class="mut">Les réponses restent dans ce navigateur. Utilisez les deux profils pour voir le même équipage côté coach puis côté rameur.</p></div><button data-act="reset">Réinitialiser la démo</button></main>`}
+function pres(){const me=st.me,n=S.filter(s=>st.ans[s.id][me]).length;return shell('Bonjour '+esc(nm(me).split(' ')[0]),'Semaine 50 · 7–13 déc.',`<div class="card"><h2>Cette semaine</h2><div class="row" style="align-items:baseline"><b style="font-size:30px;color:var(--az);flex:none">${n}</b><span class="mut">sur ${S.length} séances répondues</span></div><div class="bar"><i style="width:${n*100/S.length}%"></i></div><span class="tag">Week-end : réponses jusqu’à jeudi 22:00</span></div>`+S.map(s=>`<div class="card"><div class="row"><div class="date"><b>${s.d}</b>${s.n}</div><div style="flex:3"><h3>${s.t}</h3><span class="mut">${s.h}</span></div></div><div class="row">${btns(A,st.ans[s.id][me],'ans',s.id)}</div></div>`).join(''))}
+function crewView(){const f=st.seats.filter(Boolean);return`<div class="card"><span class="tag ${st.pub?'ok':''}">${st.pub?'Équipage publié':'Brouillon'}</span><h2>Samedi 17 avril · 4x- Masters</h2><div class="row"><div class="card" style="background:var(--soft);padding:8px 10px;gap:0"><span class="mut">RDV sur place</span><b style="font-size:20px">07:15</b></div><div class="card" style="background:var(--soft);padding:8px 10px;gap:0"><span class="mut">Départ</span><b style="font-size:20px">09:00</b></div></div><span class="mut">Bateau : coque 412</span></div>`}
+function comp(){const me=st.me,s=st.seats;return shell('Ma course','Régate Masters de printemps',crewView()+`<div class="card"><h3>Ma disponibilité ce jour-là</h3><div class="row">${btns(R,st.race[me],'race',me)}</div></div>`+(st.pub?`<div class="card"><h3>Votre équipage</h3>${s.map((id,i)=>`<div class="seat f ${id===me?'me':''}"><span class="n">${i+1}</span><em>${esc(nm(id))}</em>${id===me?'<b style="color:var(--az)">Vous</b>':''}</div>`).join('')}<span class="mut">Les âges ne sont pas affichés aux rameurs.</span></div>`:`<div class="card mut">L’équipage n’est pas encore publié par le coach.</div>`))}
+function prog(){return shell('Programme','Coach · réponses de la semaine',S.map(s=>{const a=st.ans[s.id],by=k=>U.filter(u=>a[u.id]===k).map(u=>u.name).join(', ')||'—';return`<div class="card"><div class="row"><div class="date"><b>${s.d}</b>${s.n}</div><div style="flex:3"><h3>${s.t}</h3><span class="mut">${s.h}</span></div></div><div class="mut"><b>Présents (${U.filter(u=>a[u.id]==='present').length})</b> ${by('present')}<br><b>Incertains</b> ${by('incertain')}<br><b>Absents</b> ${by('absent')}<br><b>Sans réponse</b> ${U.filter(u=>!a[u.id]).map(u=>u.name).join(', ')||'—'}</div></div>`}).join(''))}
+function crew(){const s=st.seats,f=s.filter(Boolean),pool=U.filter(u=>st.race[u.id]==='oui'&&!s.includes(u.id)),full=f.length===4;return shell('Équipages compétition','Coach · '+(st.pub?'publié':'brouillon'),crewView()+`<div class="card"><h2>Équipage · ${f.length} / 4 places</h2>${s.map((id,i)=>`<div class="seat ${id?'f':''}"><span class="n">${i+1}</span><em>${esc(nm(id))}</em>${id?`<button aria-label="Retirer ${esc(nm(id))}" data-act="rm" data-v="${i}" style="min-width:44px;border:0">×</button>`:''}</div>`).join('')}<div class="tag">Âge moyen en ${YEAR} : ${cat(f)} (indicatif)</div></div><div class="card"><h3>Retenus non affectés (réponse Oui)</h3><div class="row" style="flex-wrap:wrap">${pool.map(u=>`<button data-act="add" data-v="${u.id}" style="flex:none">${esc(u.name)} · ${age(u.id)} ans</button>`).join('')||'<span class="mut">Aucun</span>'}</div></div><button class="${full&&!st.pub?'pri':''}" ${full||st.pub?'':'disabled'} data-act="pub" style="min-height:52px">${st.pub?'Retirer la publication':full?'Publier l’équipage':'Publier (4 places requises)'}</button><p class="note">Toute modification retire la publication.</p>`)}
+function render(){document.getElementById('app').innerHTML=!st.me?login():coach()?(st.tab==='crew'?crew():prog()):(st.tab==='comp'?comp():pres());}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const{act,a,v}=b.dataset;
+if(act==='in'){st.me=v;st.tab=coach()?'prog':'pres'}
+else if(act==='out')st.me=null;
+else if(act==='reset'){st=seed()}
+else if(act==='tab')st.tab=v;
+else if(act==='ans'){const o=st.ans[a];o[st.me]===v?delete o[st.me]:o[st.me]=v}
+else if(act==='race'){st.race[a]=st.race[a]===v?undefined:v;if(st.race[a]!=='oui'){const i=st.seats.indexOf(a);if(i>=0){st.seats[i]=null;st.pub=false}}}
+else if(act==='add'){const i=st.seats.indexOf(null);if(i>=0){st.seats[i]=v;st.pub=false}}
+else if(act==='rm'){st.seats[+v]=null;st.pub=false}
+else if(act==='pub'){st.pub=!st.pub&&st.seats.every(Boolean)}
+save()});
+render();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
